@@ -108,6 +108,7 @@ class PlaceCellsModel:
         # TODO: add the arguments of this to the above method
         self.cells = self.geometry.sample_Pois(n_points = n_cells, radius = cell_radius)
         self.n_cells = self.cells.shape[0]
+        self.n_holes = n_holes
         self.sigma_activation = sigma_activation
         self.sigma_noise = 0.01
 
@@ -205,4 +206,57 @@ class PlaceCellsModel:
         u = np.random.uniform(size = (cells.shape[0], traj.shape[0]))
         s = (u <= ps).astype(float).T
 
-        return s
+        return traj, s
+
+    def sample_circle(self, n_steps=300):
+        sigma_a = self.sigma_activation
+        
+        if self.n_holes == 1:
+            xs = 4*np.cos(np.linspace(0,2*np.pi,n_steps))
+            ys = 4*np.sin(np.linspace(0,2*np.pi,n_steps))
+            traj = np.hstack([xs[:,np.newaxis],ys[:,np.newaxis]])
+            cells = self.cells 
+            d = pairwise_distances(cells, traj)
+            # Gaussian activation
+            ps = np.exp(-d**2 / (2*(sigma_a**2)))/(np.sqrt(2*np.pi)*sigma_a)
+            
+            # rejection sampling trick
+            u = np.random.uniform(size = (cells.shape[0], traj.shape[0]))
+            s = (u <= ps).astype(float).T
+            return traj, s
+
+        if self.n_holes == 2:
+            xs = 2.5*np.cos(np.linspace(0,2*np.pi,n_steps))+2.25
+            ys = 2.5*np.sin(np.linspace(0,2*np.pi,n_steps))
+            xs = np.hstack([xs,2.5*np.cos(np.linspace(0,2*np.pi,n_steps))-2.5])
+            ys = np.hstack([ys,2.5*np.sin(np.linspace(0,2*np.pi,n_steps))])
+            traj = np.hstack([xs[:,np.newaxis],ys[:,np.newaxis]])
+            cells = self.cells 
+            d = pairwise_distances(cells, traj)
+            # Gaussian activation
+            ps = np.exp(-d**2 / (2*(sigma_a**2)))/(np.sqrt(2*np.pi)*sigma_a)
+            
+            # rejection sampling trick
+            u = np.random.uniform(size = (cells.shape[0], traj.shape[0]))
+            s = (u <= ps).astype(float).T
+            return traj, s
+
+        if self.n_holes == 3:
+            cs = np.cos(np.linspace(0,2*np.pi,n_steps))
+            ss = np.sin(np.linspace(0,2*np.pi,n_steps))
+            xs = 2.5*cs+2.5*np.cos(2*np.pi/3)
+            ys = 2.5*ss+2.5*np.sin(2*np.pi/3)
+            xs = np.hstack([xs,2.5*cs+2.5])
+            ys = np.hstack([ys,2.5*ss])
+            xs = np.hstack([xs,2.5*cs+2.5*np.cos(2*2*np.pi/3)])
+            ys = np.hstack([ys,2.5*ss+2.5*np.sin(2*2*np.pi/3)])
+            traj = np.hstack([xs[:,np.newaxis],ys[:,np.newaxis]])
+            cells = self.cells 
+            d = pairwise_distances(cells, traj)
+            # Gaussian activation
+            ps = np.exp(-d**2 / (2*(sigma_a**2)))/(np.sqrt(2*np.pi)*sigma_a)
+            
+            # rejection sampling trick
+            u = np.random.uniform(size = (cells.shape[0], traj.shape[0]))
+            s = (u <= ps).astype(float).T
+            return traj, s
